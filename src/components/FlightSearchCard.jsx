@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-export function FlightSearchCard({ onSubmit }) {
+export function FlightSearchCard({ onSubmit, disabled = false }) {
   const navigate = useNavigate();
   const [formState, setFormState] = useState({
     flightNumber: 'AF1535',
@@ -71,8 +71,8 @@ export function FlightSearchCard({ onSubmit }) {
         </label>
       </div>
       <div className="card-actions">
-        <button type="submit" className="primary-button" disabled={submitting}>
-          {submitting ? 'Analyzing...' : 'Create tracked flight'}
+        <button type="submit" className="primary-button" disabled={disabled || submitting}>
+          {submitting ? 'Analyzing...' : disabled ? 'Initializing session...' : 'Create tracked flight'}
         </button>
         <p className="card-note">No protected professional source is queried in MVP mode.</p>
       </div>

@@ -9,7 +9,7 @@ import { FlightDetailPage } from './pages/FlightDetailPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { TrackedPage } from './pages/TrackedPage.jsx';
 
-function HomePage({ trackedFlights, createTrackedFlight, refreshTrackedFlight, archiveTrackedFlight, mode, error }) {
+function HomePage({ trackedFlights, createTrackedFlight, refreshTrackedFlight, archiveTrackedFlight, mode, error, loading }) {
   const featuredFlight = trackedFlights.find((flight) => flight.analysis) ?? trackedFlights[0] ?? null;
 
   return (
@@ -23,7 +23,7 @@ function HomePage({ trackedFlights, createTrackedFlight, refreshTrackedFlight, a
             likely delay causes.
           </p>
         </div>
-        <FlightSearchCard onSubmit={createTrackedFlight} />
+        <FlightSearchCard onSubmit={createTrackedFlight} disabled={loading && mode === 'firebase'} />
       </section>
       <section className="page-column">
         <div className="info-card">
@@ -112,6 +112,7 @@ export default function App() {
                     archiveTrackedFlight={archiveTrackedFlight}
                     mode={trackedFlightsState.mode}
                     error={trackedFlightsState.error}
+                    loading={trackedFlightsState.loading}
                   />
                 }
               />

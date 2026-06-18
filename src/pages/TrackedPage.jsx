@@ -21,7 +21,7 @@ export function TrackedPage({ trackedFlightsState, createTrackedFlight, refreshT
   return (
     <div className="page-grid">
       <section className="page-column page-column-main">
-        <FlightSearchCard onSubmit={createTrackedFlight} />
+        <FlightSearchCard onSubmit={createTrackedFlight} disabled={trackedFlightsState.loading && trackedFlightsState.mode === 'firebase'} />
       </section>
       <section className="page-column">
         <div className="surface-card list-card">

@@ -21,7 +21,7 @@ test('package metadata supports Firebase Functions deployment from the repositor
   const packageJson = await readJson('package.json');
 
   assert.equal(packageJson.main, 'functions/index.js');
-  assert.equal(packageJson.engines.node, '20');
+  assert.equal(packageJson.engines.node, '22');
 });
 
 test('firestore rules require authentication and namespace tracked flights under flightDelay', async () => {

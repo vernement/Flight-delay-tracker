@@ -6,6 +6,7 @@ import { httpsCallable } from 'firebase/functions';
 import { buildFlightDelayCollectionPath, FLIGHT_DELAY_APP_ID } from '../lib/firestorePaths.js';
 import { createDemoTrackedFlight, getDemoTrackedFlights } from '../lib/demoData.js';
 import { auth, db, firebaseEnabled, functions } from '../lib/firebaseClient.js';
+import { mapFirebaseActionError, resolveCallableUserSession } from '../lib/firebaseLiveSupport.js';
 
 function upsertTrackedFlight(trackedFlights, nextTrackedFlight) {
   const index = trackedFlights.findIndex((flight) => flight.id === nextTrackedFlight.id);
@@ -38,7 +39,11 @@ export function useTrackedFlights() {
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       try {
         setLoading(true);
-        const activeUser = user ?? (await signInAnonymously(auth)).user;
+        const activeUser = user ?? (await resolveCallableUserSession({
+          firebaseEnabled,
+          auth,
+          signInAnonymouslyFn: signInAnonymously,
+        }));
         const trackedFlightsRef = collection(db, buildFlightDelayCollectionPath(FLIGHT_DELAY_APP_ID, 'tracked_flights'));
         const trackedFlightsQuery = query(trackedFlightsRef, where('uid', '==', activeUser.uid));
 
@@ -97,12 +102,21 @@ export function useTrackedFlights() {
       };
     }
 
-    const createTrackedFlightCallable = httpsCallable(functions, 'createTrackedFlight');
-    const response = await createTrackedFlightCallable(payload);
-    startTransition(() => {
-      setTrackedFlights((currentTrackedFlights) => upsertTrackedFlight(currentTrackedFlights, response.data.trackedFlight));
-    });
-    return response.data;
+    try {
+      await resolveCallableUserSession({
+        firebaseEnabled,
+        auth,
+        signInAnonymouslyFn: signInAnonymously,
+      });
+      const createTrackedFlightCallable = httpsCallable(functions, 'createTrackedFlight');
+      const response = await createTrackedFlightCallable(payload);
+      startTransition(() => {
+        setTrackedFlights((currentTrackedFlights) => upsertTrackedFlight(currentTrackedFlights, response.data.trackedFlight));
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(mapFirebaseActionError(error, 'Unable to create tracked flight.'));
+    }
   }
 
   async function refreshTrackedFlight(trackedFlightId) {
@@ -134,17 +148,26 @@ export function useTrackedFlights() {
       return nextResponse;
     }
 
-    const refreshTrackedFlightCallable = httpsCallable(functions, 'refreshTrackedFlight');
-    const response = await refreshTrackedFlightCallable({ trackedFlightId });
-    startTransition(() => {
-      setTrackedFlights((currentTrackedFlights) =>
-        upsertTrackedFlight(currentTrackedFlights, {
-          ...response.data.trackedFlight,
-          analysis: response.data.analysis,
-        }),
-      );
-    });
-    return response.data;
+    try {
+      await resolveCallableUserSession({
+        firebaseEnabled,
+        auth,
+        signInAnonymouslyFn: signInAnonymously,
+      });
+      const refreshTrackedFlightCallable = httpsCallable(functions, 'refreshTrackedFlight');
+      const response = await refreshTrackedFlightCallable({ trackedFlightId });
+      startTransition(() => {
+        setTrackedFlights((currentTrackedFlights) =>
+          upsertTrackedFlight(currentTrackedFlights, {
+            ...response.data.trackedFlight,
+            analysis: response.data.analysis,
+          }),
+        );
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(mapFirebaseActionError(error, 'Unable to refresh tracked flight.'));
+    }
   }
 
   async function archiveTrackedFlight(trackedFlightId) {
@@ -166,14 +189,23 @@ export function useTrackedFlights() {
       };
     }
 
-    const archiveTrackedFlightCallable = httpsCallable(functions, 'archiveTrackedFlight');
-    const response = await archiveTrackedFlightCallable({ trackedFlightId });
-    startTransition(() => {
-      setTrackedFlights((currentTrackedFlights) =>
-        upsertTrackedFlight(currentTrackedFlights, response.data.trackedFlight),
-      );
-    });
-    return response.data;
+    try {
+      await resolveCallableUserSession({
+        firebaseEnabled,
+        auth,
+        signInAnonymouslyFn: signInAnonymously,
+      });
+      const archiveTrackedFlightCallable = httpsCallable(functions, 'archiveTrackedFlight');
+      const response = await archiveTrackedFlightCallable({ trackedFlightId });
+      startTransition(() => {
+        setTrackedFlights((currentTrackedFlights) =>
+          upsertTrackedFlight(currentTrackedFlights, response.data.trackedFlight),
+        );
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(mapFirebaseActionError(error, 'Unable to archive tracked flight.'));
+    }
   }
 
   return {
