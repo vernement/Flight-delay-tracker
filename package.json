@@ -1,0 +1,12 @@
+{
+  "name": "flight-delay-chain-tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:flight-delay": "node --experimental-specifier-resolution=node --test scripts/tests/flight-delay-*.test.mjs",
+    "ingest:fixtures:dry": "node scripts/ingest-flight-fixtures.mjs --dry-run",
+    "ingest:fixtures:run": "node scripts/ingest-flight-fixtures.mjs --run",
+    "analyze:flight:dry": "node scripts/analyze-flight.mjs --dry-run",
+    "analyze:flight:run": "node scripts/analyze-flight.mjs --run"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "weatherContexts": [
+    {
+      "key": "CDG",
+      "available": true,
+      "confidence": 0.52,
+      "departureImpactScore": 0.22,
+      "arrivalImpactScore": 0.05,
+      "enrouteImpactScore": 0.14,
+      "weatherAtfmCompatibilityScore": 0.44,
+      "warnings": []
+    },
+    {
+      "key": "BER",
+      "available": true,
+      "confidence": 0.41,
+      "departureImpactScore": 0.08,
+      "arrivalImpactScore": 0.11,
+      "enrouteImpactScore": 0.09,
+      "weatherAtfmCompatibilityScore": 0.24,
+      "warnings": []
+    }
+  ],
+  "airportDelayContexts": [
+    {
+      "key": "CDG_2026-06-16",
+      "available": true,
+      "confidence": 0.47,
+      "congestionScore": 0.31,
+      "warnings": []
+    },
+    {
+      "key": "BER_2026-06-16",
+      "available": true,
+      "confidence": 0.38,
+      "congestionScore": 0.18,
+      "warnings": []
+    }
+  ]
+}
