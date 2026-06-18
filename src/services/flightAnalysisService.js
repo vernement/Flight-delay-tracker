@@ -12,6 +12,7 @@ import {
 import {
   fetchAircraftCurrentState,
   fetchAircraftRecentFlights,
+  fetchFlightTrack,
   listFixtureFlights,
   resolveAircraftForFlight,
   resolveFlightSchedule,
@@ -153,6 +154,9 @@ export async function analyzeFlight({ flightNumber, date, origin, destination })
     aircraftRegistration: aircraft?.registration,
     aircraftIcao24: aircraft?.icao24,
   });
+  const track = await fetchFlightTrack({
+    flightInstanceId: targetFlight.id,
+  });
   const recentFlights = await fetchAircraftRecentFlights({
     aircraftRegistration: aircraft?.registration,
     aircraftIcao24: aircraft?.icao24,
@@ -230,6 +234,7 @@ export async function analyzeFlight({ flightNumber, date, origin, destination })
     targetFlight,
     aircraft,
     recentFlights,
+    track,
     chain: chainWithPropagation,
     rootCandidate,
     contexts: {
