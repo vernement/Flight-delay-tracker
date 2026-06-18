@@ -12,7 +12,11 @@ service cloud.firestore {
     match /flightDelay/{appId} {
       match /tracked_flights/{trackedFlightId} {
         allow read: if isTrackedFlightOwner();
-        allow create, update, delete: if false;
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid;
+        allow update: if isTrackedFlightOwner()
+          && request.resource.data.uid == resource.data.uid;
+        allow delete: if false;
       }
 
       match /users/{uid} {

@@ -1,12 +1,13 @@
 import { useEffect, useState, useTransition } from 'react';
 import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 
 import { buildFlightDelayCollectionPath, FLIGHT_DELAY_APP_ID } from '../lib/firestorePaths.js';
 import { createDemoTrackedFlight, getDemoTrackedFlights } from '../lib/demoData.js';
 import { auth, db, firebaseEnabled, functions } from '../lib/firebaseClient.js';
 import { mapFirebaseActionError, resolveCallableUserSession } from '../lib/firebaseLiveSupport.js';
+import { buildTrackedFlightRecord } from '../lib/trackedFlightRecord.js';
 
 function upsertTrackedFlight(trackedFlights, nextTrackedFlight) {
   const index = trackedFlights.findIndex((flight) => flight.id === nextTrackedFlight.id);
@@ -103,17 +104,26 @@ export function useTrackedFlights() {
     }
 
     try {
-      await resolveCallableUserSession({
+      const activeUser = await resolveCallableUserSession({
         firebaseEnabled,
         auth,
         signInAnonymouslyFn: signInAnonymously,
       });
-      const createTrackedFlightCallable = httpsCallable(functions, 'createTrackedFlight');
-      const response = await createTrackedFlightCallable(payload);
-      startTransition(() => {
-        setTrackedFlights((currentTrackedFlights) => upsertTrackedFlight(currentTrackedFlights, response.data.trackedFlight));
+      const trackedFlight = buildTrackedFlightRecord({
+        uid: activeUser.uid,
+        payload,
       });
-      return response.data;
+      await setDoc(
+        doc(db, buildFlightDelayCollectionPath(FLIGHT_DELAY_APP_ID, 'tracked_flights'), trackedFlight.id),
+        trackedFlight,
+      );
+      startTransition(() => {
+        setTrackedFlights((currentTrackedFlights) => upsertTrackedFlight(currentTrackedFlights, trackedFlight));
+      });
+      return {
+        trackedFlightId: trackedFlight.id,
+        trackedFlight,
+      };
     } catch (error) {
       throw new Error(mapFirebaseActionError(error, 'Unable to create tracked flight.'));
     }
@@ -190,19 +200,33 @@ export function useTrackedFlights() {
     }
 
     try {
-      await resolveCallableUserSession({
+      const activeUser = await resolveCallableUserSession({
         firebaseEnabled,
         auth,
         signInAnonymouslyFn: signInAnonymously,
       });
-      const archiveTrackedFlightCallable = httpsCallable(functions, 'archiveTrackedFlight');
-      const response = await archiveTrackedFlightCallable({ trackedFlightId });
+      const trackedFlightRef = doc(db, buildFlightDelayCollectionPath(FLIGHT_DELAY_APP_ID, 'tracked_flights'), trackedFlightId);
+      const archivedAt = new Date().toISOString().replace('.000Z', 'Z');
+      await updateDoc(trackedFlightRef, {
+        uid: activeUser.uid,
+        status: 'archived',
+        archivedAt,
+      });
+      const response = {
+        trackedFlightId,
+        trackedFlight: {
+          id: trackedFlightId,
+          uid: activeUser.uid,
+          status: 'archived',
+          archivedAt,
+        },
+      };
       startTransition(() => {
         setTrackedFlights((currentTrackedFlights) =>
-          upsertTrackedFlight(currentTrackedFlights, response.data.trackedFlight),
+          upsertTrackedFlight(currentTrackedFlights, response.trackedFlight),
         );
       });
-      return response.data;
+      return response;
     } catch (error) {
       throw new Error(mapFirebaseActionError(error, 'Unable to archive tracked flight.'));
     }

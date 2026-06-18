@@ -8,11 +8,16 @@ export async function resolveCallableUserSession({ firebaseEnabled, auth, signIn
   }
 
   if (auth.currentUser) {
+    await auth.currentUser.getIdToken();
     return auth.currentUser;
   }
 
   const credential = await signInAnonymouslyFn(auth);
-  return credential?.user ?? null;
+  const user = credential?.user ?? null;
+  if (user) {
+    await user.getIdToken();
+  }
+  return user;
 }
 
 export function mapFirebaseActionError(error, fallbackMessage) {

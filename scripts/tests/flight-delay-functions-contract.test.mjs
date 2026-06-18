@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  CALLABLE_OPTIONS,
   analyzeTrackedFlightHandler,
   archiveTrackedFlightHandler,
   createTrackedFlightHandler,
@@ -49,6 +50,13 @@ test('createTrackedFlightHandler rejects unauthenticated requests', async () => 
       ),
     /unauthenticated/i,
   );
+});
+
+test('callable functions use the europe-west1 region and public invoker required by Firebase callable endpoints', () => {
+  assert.deepEqual(CALLABLE_OPTIONS, {
+    region: 'europe-west1',
+    invoker: 'public',
+  });
 });
 
 test('createTrackedFlightHandler writes tracked flights under the flightDelay namespace', async () => {

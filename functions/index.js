@@ -2,6 +2,7 @@ import { analyzeFlight } from '../src/services/flightAnalysisService.js';
 import { buildFlightInstanceId, normalizeFlightNumber } from '../src/domains/flightIdentityDomain.js';
 import { diffMinutes, formatUtc, isValidDateKey } from '../src/domains/timeDomain.js';
 import { FLIGHT_DELAY_APP_ID, buildFlightDelayDocPath } from '../src/lib/firestorePaths.js';
+import { buildTrackedFlightRecord, createTrackedFlightId } from '../src/lib/trackedFlightRecord.js';
 
 class FallbackHttpsError extends Error {
   constructor(code, message) {
@@ -28,12 +29,17 @@ if (firebaseSetGlobalOptions) {
   firebaseSetGlobalOptions({ region: 'europe-west1' });
 }
 
+export const CALLABLE_OPTIONS = {
+  region: 'europe-west1',
+  invoker: 'public',
+};
+
 function createCallable(handler) {
   if (!firebaseOnCall) {
     return handler;
   }
 
-  return firebaseOnCall({ region: 'europe-west1' }, handler);
+  return firebaseOnCall(CALLABLE_OPTIONS, handler);
 }
 
 function createError(code, message) {
@@ -61,50 +67,9 @@ function resolveNowIso(nowIso) {
   return new Date().toISOString().replace('.000Z', 'Z');
 }
 
-function createTrackedFlightId({ uid, flightNumber, date, origin, destination }) {
-  const flightInstanceId = buildFlightInstanceId({
-    flightNumber,
-    date,
-    origin,
-    destination,
-  });
-  return `${uid}__${flightInstanceId}`;
-}
-
 function createAnalysisRunId(trackedFlightId, createdAt) {
   const compactTime = String(createdAt).replace(/[^0-9A-Z]/gi, '');
   return `${trackedFlightId}__${compactTime}`;
-}
-
-function buildTrackedFlightRecord({ uid, payload, createdAt }) {
-  const flightNumber = normalizeFlightNumber(payload.flightNumber);
-  const origin = normalizeAirport(payload.origin);
-  const destination = normalizeAirport(payload.destination);
-
-  if (!isValidDateKey(payload.date)) {
-    throw createError('invalid-argument', 'Invalid date');
-  }
-
-  return {
-    id: createTrackedFlightId({
-      uid,
-      flightNumber,
-      date: payload.date,
-      origin,
-      destination,
-    }),
-    uid,
-    flightNumber,
-    date: payload.date,
-    origin,
-    destination,
-    createdAt,
-    alertThresholdMin: Number(payload.alertThresholdMin) || 15,
-    notifyOnlyIfDelayLikely:
-      payload.notifyOnlyIfDelayLikely === undefined ? true : Boolean(payload.notifyOnlyIfDelayLikely),
-    status: 'active',
-    lastAnalysisRunId: null,
-  };
 }
 
 function buildAnalysisRunRecord({ trackedFlightId, analysis, createdAt }) {
@@ -283,11 +248,16 @@ export async function createTrackedFlightHandler(request, overrides = {}) {
   const uid = assertAuthenticated(request.auth);
   const store = await resolveStore(overrides);
   const createdAt = resolveNowIso(overrides.nowIso);
-  const trackedFlight = buildTrackedFlightRecord({
-    uid,
-    payload: request.data ?? {},
-    createdAt,
-  });
+  let trackedFlight;
+  try {
+    trackedFlight = buildTrackedFlightRecord({
+      uid,
+      payload: request.data ?? {},
+      createdAt,
+    });
+  } catch (error) {
+    throw createError('invalid-argument', error.message || 'Invalid tracked flight payload');
+  }
   const path = buildFlightDelayDocPath(FLIGHT_DELAY_APP_ID, 'tracked_flights', trackedFlight.id);
 
   await store.setDocument(path, trackedFlight);

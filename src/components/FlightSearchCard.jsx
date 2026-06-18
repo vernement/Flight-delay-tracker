@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export function FlightSearchCard({ onSubmit, disabled = false }) {
@@ -11,9 +11,14 @@ export function FlightSearchCard({ onSubmit, disabled = false }) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const submissionLockRef = useRef(false);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function submitFlightSearch() {
+    if (submissionLockRef.current || disabled) {
+      return;
+    }
+
+    submissionLockRef.current = true;
     setSubmitting(true);
     setError('');
 
@@ -23,12 +28,37 @@ export function FlightSearchCard({ onSubmit, disabled = false }) {
     } catch (submitError) {
       setError(submitError.message || 'Unable to create tracked flight.');
     } finally {
+      submissionLockRef.current = false;
       setSubmitting(false);
     }
   }
 
+  function handleSubmit(event) {
+    event.preventDefault();
+    void submitFlightSearch();
+  }
+
+  function handleButtonClick(event) {
+    event.preventDefault();
+    void submitFlightSearch();
+  }
+
+  function handleFormKeyDown(event) {
+    if (event.key !== 'Enter' || event.defaultPrevented) {
+      return;
+    }
+
+    const tagName = String(event.target?.tagName ?? '').toLowerCase();
+    if (tagName === 'textarea' || disabled || submitting) {
+      return;
+    }
+
+    event.preventDefault();
+    void submitFlightSearch();
+  }
+
   return (
-    <form className="surface-card search-card" onSubmit={handleSubmit}>
+    <form className="surface-card search-card" onSubmit={handleSubmit} onKeyDown={handleFormKeyDown}>
       <div className="card-heading">
         <div>
           <p className="eyebrow">Track a flight</p>
@@ -71,7 +101,12 @@ export function FlightSearchCard({ onSubmit, disabled = false }) {
         </label>
       </div>
       <div className="card-actions">
-        <button type="submit" className="primary-button" disabled={disabled || submitting}>
+        <button
+          type="button"
+          className="primary-button"
+          disabled={disabled || submitting}
+          onClick={handleButtonClick}
+        >
           {submitting ? 'Analyzing...' : disabled ? 'Initializing session...' : 'Create tracked flight'}
         </button>
         <p className="card-note">No protected professional source is queried in MVP mode.</p>

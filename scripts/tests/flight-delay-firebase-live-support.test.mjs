@@ -16,7 +16,14 @@ test('resolveCallableUserSession returns null when Firebase is disabled', async 
 });
 
 test('resolveCallableUserSession reuses the current Firebase user when available', async () => {
-  const currentUser = { uid: 'user-1' };
+  let tokenCalls = 0;
+  const currentUser = {
+    uid: 'user-1',
+    async getIdToken() {
+      tokenCalls += 1;
+      return 'token';
+    },
+  };
   const user = await resolveCallableUserSession({
     firebaseEnabled: true,
     auth: { currentUser },
@@ -25,11 +32,19 @@ test('resolveCallableUserSession reuses the current Firebase user when available
     },
   });
 
+  assert.equal(tokenCalls, 1);
   assert.equal(user, currentUser);
 });
 
 test('resolveCallableUserSession signs in anonymously when no current Firebase user exists', async () => {
-  const createdUser = { uid: 'user-2' };
+  let tokenCalls = 0;
+  const createdUser = {
+    uid: 'user-2',
+    async getIdToken() {
+      tokenCalls += 1;
+      return 'token';
+    },
+  };
   let callCount = 0;
   const user = await resolveCallableUserSession({
     firebaseEnabled: true,
@@ -41,6 +56,7 @@ test('resolveCallableUserSession signs in anonymously when no current Firebase u
   });
 
   assert.equal(callCount, 1);
+  assert.equal(tokenCalls, 1);
   assert.equal(user, createdUser);
 });
 
