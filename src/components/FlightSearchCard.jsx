@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+export function FlightSearchCard({ onSubmit }) {
+  const navigate = useNavigate();
+  const [formState, setFormState] = useState({
+    flightNumber: 'AF1535',
+    date: '2026-06-16',
+    origin: 'CDG',
+    destination: 'BER',
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError('');
+
+    try {
+      const response = await onSubmit(formState);
+      navigate(`/flight/${response.trackedFlightId}`);
+    } catch (submitError) {
+      setError(submitError.message || 'Unable to create tracked flight.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form className="surface-card search-card" onSubmit={handleSubmit}>
+      <div className="card-heading">
+        <div>
+          <p className="eyebrow">Track a flight</p>
+          <h2>Estimate inherited delay before the aircraft arrives.</h2>
+        </div>
+        <span className="grid-pill">MVP</span>
+      </div>
+      <div className="field-grid">
+        <label>
+          <span>Flight number</span>
+          <input
+            value={formState.flightNumber}
+            onChange={(event) => setFormState((current) => ({ ...current, flightNumber: event.target.value }))}
+            placeholder="AF1535"
+          />
+        </label>
+        <label>
+          <span>Date</span>
+          <input
+            type="date"
+            value={formState.date}
+            onChange={(event) => setFormState((current) => ({ ...current, date: event.target.value }))}
+          />
+        </label>
+        <label>
+          <span>Origin</span>
+          <input
+            value={formState.origin}
+            onChange={(event) => setFormState((current) => ({ ...current, origin: event.target.value.toUpperCase() }))}
+            placeholder="CDG"
+          />
+        </label>
+        <label>
+          <span>Destination</span>
+          <input
+            value={formState.destination}
+            onChange={(event) => setFormState((current) => ({ ...current, destination: event.target.value.toUpperCase() }))}
+            placeholder="BER"
+          />
+        </label>
+      </div>
+      <div className="card-actions">
+        <button type="submit" className="primary-button" disabled={submitting}>
+          {submitting ? 'Analyzing...' : 'Create tracked flight'}
+        </button>
+        <p className="card-note">No protected professional source is queried in MVP mode.</p>
+      </div>
+      {error ? <p className="form-error">{error}</p> : null}
+    </form>
+  );
+}
