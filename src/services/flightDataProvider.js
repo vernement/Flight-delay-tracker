@@ -1,5 +1,5 @@
 import { buildFlightInstanceId, extractAirlineIata, extractNumericFlightPart } from '../domains/flightIdentityDomain.js';
-import { loadFlightFixture } from './fixtureStore.js';
+import { loadFlightFixture, loadFlightFixtures } from './fixtureStore.js';
 
 const AIRLINE_ICAO_BY_IATA = {
   AF: 'AFR',
@@ -38,15 +38,15 @@ function normalizeFlightRecord(record, fixture) {
       : record.actualTakeoffUtc ? 'active'
       : record.estimatedTakeoffUtc ? 'scheduled'
       : 'unknown',
-    sourceRefs: ['fixture:af1535-chain'],
+    sourceRefs: [`fixture:${fixture.fixtureId ?? 'flight-fixture'}`],
     confidence: 0.84,
     causeScores: record.causeScores ?? null,
   };
 }
 
 async function listFlights() {
-  const fixture = await loadFlightFixture();
-  return fixture.flights.map((record) => normalizeFlightRecord(record, fixture));
+  const fixtures = await loadFlightFixtures();
+  return fixtures.flatMap((fixture) => fixture.flights.map((record) => normalizeFlightRecord(record, fixture)));
 }
 
 export async function resolveFlightSchedule({ flightNumber, date, origin, destination }) {
@@ -68,20 +68,24 @@ export async function resolveAircraftForFlight({ flightNumber, date }) {
     return null;
   }
 
+  const fixture = await loadFlightFixture({
+    flightNumber,
+    date,
+    origin: flight.origin,
+    destination: flight.destination,
+  });
+
   return {
     registration: flight.aircraftRegistration,
     icao24: flight.aircraftIcao24,
-    sourceRefs: ['fixture:af1535-chain'],
+    sourceRefs: [`fixture:${fixture?.fixtureId ?? 'flight-fixture'}`],
     confidence: flight.confidence,
   };
 }
 
 export async function fetchAircraftCurrentState({ aircraftRegistration, aircraftIcao24 }) {
-  const fixture = await loadFlightFixture();
-  if (
-    fixture.aircraftRegistration !== aircraftRegistration
-    && fixture.aircraftIcao24 !== aircraftIcao24
-  ) {
+  const fixture = await loadFlightFixture({ aircraftRegistration, aircraftIcao24 });
+  if (!fixture) {
     return {
       available: false,
       confidence: 0,
@@ -109,9 +113,9 @@ export async function fetchAircraftRecentFlights({
 }
 
 export async function fetchFlightTrack({ flightInstanceId }) {
-  const fixture = await loadFlightFixture();
+  const fixture = await loadFlightFixture({ flightInstanceId });
   return (
-    fixture.tracks[flightInstanceId] ?? {
+    fixture?.tracks?.[flightInstanceId] ?? {
       available: false,
       confidence: 0,
       warnings: ['source_unavailable'],

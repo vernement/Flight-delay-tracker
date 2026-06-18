@@ -1,4 +1,5 @@
 import { clampNumber } from '../domains/timeDomain.js';
+import { buildFlightInstanceId, normalizeFlightNumber } from '../domains/flightIdentityDomain.js';
 import {
   computeCauseScores,
   computeObservedDepartureDelay,
@@ -143,10 +144,126 @@ function buildChainRows(chainWithPropagation) {
   }));
 }
 
+function createUnavailableContext() {
+  return {
+    available: false,
+    confidence: 0,
+    warnings: ['source_unavailable'],
+  };
+}
+
+function buildUnavailableAnalysis({ flightNumber, date, origin, destination, reason }) {
+  const normalizedFlightNumber = normalizeFlightNumber(flightNumber);
+  const normalizedOrigin = String(origin ?? '').trim().toUpperCase() || 'UNK';
+  const normalizedDestination = String(destination ?? '').trim().toUpperCase() || 'UNK';
+  const targetFlight = {
+    id: buildFlightInstanceId({
+      flightNumber: normalizedFlightNumber,
+      date,
+      origin: normalizedOrigin,
+      destination: normalizedDestination,
+    }),
+    flightNumber: normalizedFlightNumber,
+    origin: normalizedOrigin,
+    destination: normalizedDestination,
+    airlineIata: normalizedFlightNumber.slice(0, 2),
+    airlineIcao: `${normalizedFlightNumber.slice(0, 2)}X`,
+    scheduledDepartureUtc: null,
+    scheduledArrivalUtc: null,
+    estimatedDepartureUtc: null,
+    estimatedArrivalUtc: null,
+    actualTakeoffUtc: null,
+    actualLandingUtc: null,
+    aircraftRegistration: null,
+    aircraftIcao24: null,
+    status: 'unknown',
+    sourceRefs: ['fixture:coverage-unavailable'],
+    confidence: 0,
+  };
+  const warnings = [reason];
+  const unavailableRange = {
+    min: 0,
+    median: 0,
+    max: 0,
+    confidence: 0,
+  };
+
+  return {
+    targetFlight,
+    aircraft: null,
+    recentFlights: [],
+    track: createUnavailableContext(),
+    chain: [],
+    rootCandidate: null,
+    contexts: {
+      weatherContext: createUnavailableContext(),
+      atfmContext: createUnavailableContext(),
+      airportContext: createUnavailableContext(),
+      comparableFlightsContext: createUnavailableContext(),
+    },
+    attribution: {
+      observedDepartureDelayMin: 0,
+      inheritedDelayMin: unavailableRange,
+      primaryDelayMin: unavailableRange,
+      causeScores: {
+        atfm: 0,
+        weather: 0,
+        rotation: 0,
+        airlineHandling: 0,
+        airportCongestion: 0,
+        technical: 0,
+        crew: 0,
+        unknown: 1,
+      },
+      evidenceLevel: 'E',
+      warnings,
+      dataCompleteness: {
+        tooWeak: true,
+        schedule: false,
+        aircraftRegistration: false,
+        adsbTrack: false,
+        previousRotations: false,
+        weather: false,
+        atfmContext: false,
+      },
+    },
+    verdict: {
+      code: 'UNKNOWN',
+      evidenceLevel: 'E',
+      explanation: 'Les donnees publiques actuellement branchees au MVP ne couvrent pas encore ce vol.',
+    },
+    summary: {
+      headline: `Flight ${normalizedFlightNumber} ${normalizedOrigin} -> ${normalizedDestination}`,
+      delayRiskLabel: 'indetermine',
+      delayRangeLabel: '+0 a +0 min',
+      immediateCauseLabel: 'analyse MVP indisponible pour ce vol hors couverture fixture',
+      rootCauseLabel: 'aucune conclusion fiable sans source compatible pour ce vol',
+      evidenceLabel: 'E',
+      warnings,
+      chainRows: [
+        {
+          flightNumber: normalizedFlightNumber,
+          origin: normalizedOrigin,
+          destination: normalizedDestination,
+          inheritedDelayLabel: 'retard herite prevu : +0 a +0 min',
+          primaryDelayLabel: 'retard primaire estime : +0 a +0 min',
+          causeLabel: 'cause probable : couverture fixture MVP indisponible',
+        },
+      ],
+    },
+  };
+}
+
 export async function analyzeFlight({ flightNumber, date, origin, destination }) {
   const targetFlight = await resolveFlightSchedule({ flightNumber, date, origin, destination });
   if (!targetFlight) {
-    throw new Error('Target flight not found in fixtures');
+    return buildUnavailableAnalysis({
+      flightNumber,
+      date,
+      origin,
+      destination,
+      reason: 'fixture_coverage_unavailable_for_requested_flight',
+    });
   }
 
   const aircraft = await resolveAircraftForFlight({ flightNumber, date });

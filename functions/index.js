@@ -239,6 +239,7 @@ async function persistAnalysisArtifacts({ trackedFlightPath, trackedFlightId, an
   await store.updateDocument(trackedFlightPath, {
     lastAnalysisRunId: analysisRun.id,
     updatedAt: createdAt,
+    analysis,
   });
 
   return analysisRun;

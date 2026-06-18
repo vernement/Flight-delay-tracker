@@ -11,7 +11,7 @@ export function FlightDetailPage({ trackedFlights, refreshTrackedFlight, archive
   const { id } = useParams();
   const trackedFlight = trackedFlights.find((flight) => flight.id === id) ?? null;
   const analysis = trackedFlight?.analysis ?? null;
-  const vm = useFlightAnalysisVm(analysis);
+  const vm = useFlightAnalysisVm(analysis, trackedFlight);
 
   useEffect(() => {
     if (trackedFlight && !analysis) {

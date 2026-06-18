@@ -1,0 +1,82 @@
+{
+  "targetFlightId": "AF1535_2026-06-18_BER_CDG",
+  "aircraftRegistration": "F-HBLM",
+  "aircraftIcao24": "39A1BD",
+  "airline": {
+    "iata": "AF",
+    "icao": "AFR"
+  },
+  "aircraftState": {
+    "available": true,
+    "aircraftRegistration": "F-HBLM",
+    "aircraftIcao24": "39A1BD",
+    "lastSeenUtc": "2026-06-18T10:42:00Z",
+    "position": {
+      "lat": 52.3667,
+      "lon": 13.5033
+    },
+    "confidence": 0.74,
+    "warnings": []
+  },
+  "tracks": {
+    "AF1535_2026-06-18_BER_CDG": {
+      "available": true,
+      "points": [
+        {
+          "lat": 52.3667,
+          "lon": 13.5033,
+          "timestampUtc": "2026-06-18T10:58:00Z"
+        },
+        {
+          "lat": 51.9000,
+          "lon": 11.4000,
+          "timestampUtc": "2026-06-18T11:18:00Z"
+        },
+        {
+          "lat": 50.4000,
+          "lon": 6.9000,
+          "timestampUtc": "2026-06-18T11:42:00Z"
+        }
+      ]
+    }
+  },
+  "flights": [
+    {
+      "flightNumber": "AF9450",
+      "origin": "CDG",
+      "destination": "HAM",
+      "scheduledDepartureUtc": "2026-06-18T05:55:00Z",
+      "actualTakeoffUtc": "2026-06-18T06:14:00Z",
+      "scheduledArrivalUtc": "2026-06-18T07:20:00Z",
+      "actualLandingUtc": "2026-06-18T07:37:00Z",
+      "aircraftRegistration": "F-HBLM",
+      "aircraftIcao24": "39A1BD",
+      "causeScores": {
+        "atfm": 0.18,
+        "weather": 0.67
+      }
+    },
+    {
+      "flightNumber": "AF9451",
+      "origin": "HAM",
+      "destination": "BER",
+      "scheduledDepartureUtc": "2026-06-18T08:10:00Z",
+      "actualTakeoffUtc": "2026-06-18T08:42:00Z",
+      "scheduledArrivalUtc": "2026-06-18T09:25:00Z",
+      "actualLandingUtc": "2026-06-18T10:19:00Z",
+      "aircraftRegistration": "F-HBLM",
+      "aircraftIcao24": "39A1BD"
+    },
+    {
+      "flightNumber": "AF1535",
+      "origin": "BER",
+      "destination": "CDG",
+      "scheduledDepartureUtc": "2026-06-18T10:55:00Z",
+      "estimatedTakeoffUtc": "2026-06-18T11:27:00Z",
+      "scheduledArrivalUtc": "2026-06-18T12:40:00Z",
+      "estimatedArrivalUtc": "2026-06-18T13:14:00Z",
+      "aircraftRegistration": "F-HBLM",
+      "aircraftIcao24": "39A1BD"
+    }
+  ]
+}

@@ -33,6 +33,24 @@ test('fixture providers resolve the AF1535 target flight and aircraft', async ()
   assert.equal(aircraft.registration, 'F-HBLN');
 });
 
+test('fixture providers also resolve the BER to CDG AF1535 scenario added for live MVP coverage', async () => {
+  const flight = await resolveFlightSchedule({
+    flightNumber: 'AF1535',
+    date: '2026-06-18',
+    origin: 'BER',
+    destination: 'CDG',
+  });
+
+  const aircraft = await resolveAircraftForFlight({
+    flightNumber: 'AF1535',
+    date: '2026-06-18',
+  });
+
+  assert.equal(flight.id, 'AF1535_2026-06-18_BER_CDG');
+  assert.equal(flight.aircraftRegistration, 'F-HBLM');
+  assert.equal(aircraft.registration, 'F-HBLM');
+});
+
 test('recent aircraft flights are returned in schedule order before the target flight', async () => {
   const flights = await fetchAircraftRecentFlights({
     aircraftRegistration: 'F-HBLN',
@@ -80,6 +98,36 @@ test('context providers return available fixture contexts when known', async () 
     airlineIata: 'AF',
     fromUtc: '2026-06-16T06:00:00Z',
     toUtc: '2026-06-16T13:00:00Z',
+  });
+
+  assert.equal(weather.available, true);
+  assert.equal(atfm.available, true);
+  assert.equal(airport.available, true);
+  assert.equal(comparable.available, true);
+});
+
+test('context providers expose the BER to CDG fixture contexts', async () => {
+  const weather = await fetchWeatherContext({
+    airport: 'BER',
+    fromUtc: '2026-06-18T10:00:00Z',
+    toUtc: '2026-06-18T13:00:00Z',
+  });
+  const atfm = await fetchAtfmContext({
+    origin: 'BER',
+    destination: 'CDG',
+    fromUtc: '2026-06-18T10:00:00Z',
+    toUtc: '2026-06-18T13:00:00Z',
+  });
+  const airport = await fetchAirportDelayContext({
+    airport: 'BER',
+    date: '2026-06-18',
+  });
+  const comparable = await fetchComparableFlightsContext({
+    origin: 'BER',
+    destination: 'CDG',
+    airlineIata: 'AF',
+    fromUtc: '2026-06-18T10:00:00Z',
+    toUtc: '2026-06-18T13:00:00Z',
   });
 
   assert.equal(weather.available, true);

@@ -81,3 +81,17 @@ test('buildFlightAnalysisVm renders a safe, readable summary for the tracked fli
   assert.match(vm.immediateCauseLabel, /rotation|ATFM|meteo/i);
   assert.doesNotMatch(JSON.stringify(vm), /ment|responsable/i);
 });
+
+test('buildFlightAnalysisVm falls back to the tracked flight identity while analysis is pending', () => {
+  const vm = buildFlightAnalysisVm(null, {
+    id: 'user-1__AF1535_2026-06-18_BER_CDG',
+    flightNumber: 'AF1535',
+    origin: 'BER',
+    destination: 'CDG',
+  });
+
+  assert.equal(vm.headline, 'Flight AF1535 BER -> CDG');
+  assert.equal(vm.verdictCode, 'PENDING');
+  assert.match(vm.immediateCauseLabel, /analyse en cours|hydratee/i);
+  assert.match(vm.warnings.join(','), /analysis_pending_or_not_persisted_yet/);
+});

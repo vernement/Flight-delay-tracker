@@ -33,22 +33,32 @@ function inferDataCompleteness(analysis) {
   };
 }
 
-export function buildFlightAnalysisVm(analysis) {
+export function buildFlightAnalysisVm(analysis, trackedFlight = null) {
   const summary = analysis?.summary ?? {};
   const causeScores = analysis?.attribution?.causeScores ?? {};
   const dataCompleteness = inferDataCompleteness(analysis);
+  const fallbackFlight = trackedFlight ?? {};
+  const targetFlight = analysis?.targetFlight ?? fallbackFlight;
+  const waitingForAnalysis = !analysis;
+  const warnings = waitingForAnalysis
+    ? ['analysis_pending_or_not_persisted_yet']
+    : summary.warnings ?? [];
 
   return {
     headline:
       summary.headline
-      ?? `Flight ${analysis?.targetFlight?.flightNumber ?? 'UNKNOWN'} ${analysis?.targetFlight?.origin ?? 'UNK'} -> ${analysis?.targetFlight?.destination ?? 'UNK'}`,
-    delayRiskLabel: summary.delayRiskLabel ?? 'indetermine',
+      ?? `Flight ${targetFlight?.flightNumber ?? 'UNKNOWN'} ${targetFlight?.origin ?? 'UNK'} -> ${targetFlight?.destination ?? 'UNK'}`,
+    delayRiskLabel: summary.delayRiskLabel ?? (waitingForAnalysis ? 'analyse en attente' : 'indetermine'),
     delayRangeLabel: summary.delayRangeLabel ?? '+0 a +0 min',
-    immediateCauseLabel: summary.immediateCauseLabel ?? 'donnees publiques encore insuffisantes',
-    rootCauseLabel: summary.rootCauseLabel ?? 'niveau de preuve trop faible',
-    evidenceLabel: `Niveau de preuve ${summary.evidenceLabel ?? analysis?.verdict?.evidenceLevel ?? 'E'}`,
+    immediateCauseLabel:
+      summary.immediateCauseLabel
+      ?? (waitingForAnalysis ? 'analyse en cours ou non encore hydratee dans cette session' : 'donnees publiques encore insuffisantes'),
+    rootCauseLabel:
+      summary.rootCauseLabel
+      ?? (waitingForAnalysis ? 'aucun verdict exploitable tant que le snapshot d analyse manque' : 'niveau de preuve trop faible'),
+    evidenceLabel: `Niveau de preuve ${summary.evidenceLabel ?? analysis?.verdict?.evidenceLevel ?? (waitingForAnalysis ? '?' : 'E')}`,
     chainRows: summary.chainRows ?? [],
-    warnings: summary.warnings ?? [],
+    warnings,
     canRefresh: true,
     causeScoreRows: Object.entries(CAUSE_LABELS).map(([key, label]) => ({
       key,
@@ -61,11 +71,11 @@ export function buildFlightAnalysisVm(analysis) {
       label,
       available: Boolean(dataCompleteness[key]),
     })),
-    verdictCode: analysis?.verdict?.code ?? 'UNKNOWN',
+    verdictCode: analysis?.verdict?.code ?? (waitingForAnalysis ? 'PENDING' : 'UNKNOWN'),
     debugJson: JSON.stringify(analysis ?? {}, null, 2),
   };
 }
 
-export function useFlightAnalysisVm(analysis) {
-  return buildFlightAnalysisVm(analysis);
+export function useFlightAnalysisVm(analysis, trackedFlight = null) {
+  return buildFlightAnalysisVm(analysis, trackedFlight);
 }

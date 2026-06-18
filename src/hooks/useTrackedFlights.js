@@ -8,6 +8,7 @@ import { createDemoTrackedFlight, getDemoTrackedFlights } from '../lib/demoData.
 import { auth, db, firebaseEnabled, functions } from '../lib/firebaseClient.js';
 import { mapFirebaseActionError, resolveCallableUserSession } from '../lib/firebaseLiveSupport.js';
 import { buildTrackedFlightRecord } from '../lib/trackedFlightRecord.js';
+import { buildClientPreviewAnalysis } from '../lib/analysisPreview.js';
 
 function upsertTrackedFlight(trackedFlights, nextTrackedFlight) {
   const index = trackedFlights.findIndex((flight) => flight.id === nextTrackedFlight.id);
@@ -62,7 +63,9 @@ export function useTrackedFlights() {
             setTrackedFlights((currentTrackedFlights) =>
               nextTrackedFlights.map((trackedFlight) => {
                 const cachedMatch = currentTrackedFlights.find((currentFlight) => currentFlight.id === trackedFlight.id);
-                return cachedMatch?.analysis
+                return trackedFlight.analysis
+                  ? trackedFlight
+                  : cachedMatch?.analysis
                   ? {
                       ...trackedFlight,
                       analysis: cachedMatch.analysis,
@@ -89,6 +92,15 @@ export function useTrackedFlights() {
       unsubscribeAuth();
     };
   }, []);
+
+  async function buildLocalAnalysisSnapshot({ flightNumber, date, origin, destination }) {
+    return buildClientPreviewAnalysis({
+      flightNumber,
+      date,
+      origin,
+      destination,
+    });
+  }
 
   async function createTrackedFlight(payload) {
     if (!firebaseEnabled) {
@@ -117,12 +129,36 @@ export function useTrackedFlights() {
         doc(db, buildFlightDelayCollectionPath(FLIGHT_DELAY_APP_ID, 'tracked_flights'), trackedFlight.id),
         trackedFlight,
       );
+      let analysis = null;
+      try {
+        analysis = await buildLocalAnalysisSnapshot(payload);
+      } catch {
+        analysis = null;
+      }
+      let hydratedTrackedFlight = analysis
+        ? {
+            ...trackedFlight,
+            analysis,
+          }
+        : trackedFlight;
+      try {
+        const refreshTrackedFlightCallable = httpsCallable(functions, 'refreshTrackedFlight');
+        const response = await refreshTrackedFlightCallable({ trackedFlightId: trackedFlight.id });
+        analysis = response.data.analysis ?? analysis;
+        hydratedTrackedFlight = {
+          ...response.data.trackedFlight,
+          ...(analysis ? { analysis } : {}),
+        };
+      } catch {
+        hydratedTrackedFlight = hydratedTrackedFlight;
+      }
       startTransition(() => {
-        setTrackedFlights((currentTrackedFlights) => upsertTrackedFlight(currentTrackedFlights, trackedFlight));
+        setTrackedFlights((currentTrackedFlights) => upsertTrackedFlight(currentTrackedFlights, hydratedTrackedFlight));
       });
       return {
         trackedFlightId: trackedFlight.id,
-        trackedFlight,
+        trackedFlight: hydratedTrackedFlight,
+        analysis,
       };
     } catch (error) {
       throw new Error(mapFirebaseActionError(error, 'Unable to create tracked flight.'));
@@ -158,6 +194,29 @@ export function useTrackedFlights() {
       return nextResponse;
     }
 
+    const trackedFlight = trackedFlights.find((flight) => flight.id === trackedFlightId) ?? null;
+    let localAnalysis = null;
+    if (trackedFlight) {
+      try {
+        localAnalysis = await buildLocalAnalysisSnapshot({
+          flightNumber: trackedFlight.flightNumber,
+          date: trackedFlight.date,
+          origin: trackedFlight.origin,
+          destination: trackedFlight.destination,
+        });
+        startTransition(() => {
+          setTrackedFlights((currentTrackedFlights) =>
+            upsertTrackedFlight(currentTrackedFlights, {
+              ...trackedFlight,
+              analysis: localAnalysis,
+            }),
+          );
+        });
+      } catch {
+        localAnalysis = null;
+      }
+    }
+
     try {
       await resolveCallableUserSession({
         firebaseEnabled,
@@ -170,12 +229,22 @@ export function useTrackedFlights() {
         setTrackedFlights((currentTrackedFlights) =>
           upsertTrackedFlight(currentTrackedFlights, {
             ...response.data.trackedFlight,
-            analysis: response.data.analysis,
+            analysis: response.data.analysis ?? localAnalysis,
           }),
         );
       });
       return response.data;
     } catch (error) {
+      if (localAnalysis && trackedFlight) {
+        return {
+          trackedFlight: {
+            ...trackedFlight,
+            analysis: localAnalysis,
+          },
+          analysis: localAnalysis,
+          analysisRun: null,
+        };
+      }
       throw new Error(mapFirebaseActionError(error, 'Unable to refresh tracked flight.'));
     }
   }

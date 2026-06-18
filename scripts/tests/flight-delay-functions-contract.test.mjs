@@ -125,6 +125,12 @@ test('analyzeTrackedFlightHandler creates an analysis run and persists analysis 
     'delay_attributions',
     'AF1535_2026-06-16_CDG_BER',
   );
+  const trackedFlightPath = buildFlightDelayDocPath(
+    FLIGHT_DELAY_APP_ID,
+    'tracked_flights',
+    created.trackedFlightId,
+  );
+  const trackedFlight = await store.getDocument(trackedFlightPath);
 
   assert.equal(response.analysisRun.status, 'success');
   assert.equal(response.analysisRun.dataCompleteness.schedule, true);
@@ -134,9 +140,51 @@ test('analyzeTrackedFlightHandler creates an analysis run and persists analysis 
   assert.equal(response.analysisRun.dataCompleteness.weather, true);
   assert.equal(response.analysisRun.dataCompleteness.atfmContext, true);
   assert.equal(response.analysisRun.targetFlightId, 'AF1535_2026-06-16_CDG_BER');
+  assert.equal(trackedFlight.analysis.summary.headline, 'Flight AF1535 CDG -> BER');
+  assert.equal(trackedFlight.analysis.summary.chainRows.length, 3);
   assert.equal(store.docs.has(analysisRunPath), true);
   assert.equal(store.docs.has(targetFlightPath), true);
   assert.equal(store.docs.has(delayAttributionPath), true);
+});
+
+test('analyzeTrackedFlightHandler returns a structured unknown verdict when fixture coverage is unavailable', async () => {
+  const store = createMemoryStore();
+  const created = await createTrackedFlightHandler(
+    {
+      auth: { uid: 'user-1' },
+      data: {
+        flightNumber: 'AF1535',
+        date: '2026-06-19',
+        origin: 'BER',
+        destination: 'CDG',
+      },
+    },
+    { store, nowIso: '2026-06-18T12:00:00Z' },
+  );
+
+  const response = await analyzeTrackedFlightHandler(
+    {
+      auth: { uid: 'user-1' },
+      data: {
+        trackedFlightId: created.trackedFlightId,
+      },
+    },
+    { store, nowIso: '2026-06-18T12:05:00Z' },
+  );
+
+  const trackedFlightPath = buildFlightDelayDocPath(
+    FLIGHT_DELAY_APP_ID,
+    'tracked_flights',
+    created.trackedFlightId,
+  );
+  const trackedFlight = await store.getDocument(trackedFlightPath);
+
+  assert.equal(response.analysisRun.status, 'failed');
+  assert.equal(response.analysis.verdict.code, 'UNKNOWN');
+  assert.equal(response.analysis.summary.headline, 'Flight AF1535 BER -> CDG');
+  assert.equal(response.analysis.summary.evidenceLabel, 'E');
+  assert.match(response.analysis.summary.immediateCauseLabel, /fixture|MVP/i);
+  assert.equal(trackedFlight.analysis.summary.headline, 'Flight AF1535 BER -> CDG');
 });
 
 test('refreshTrackedFlightHandler reuses the analysis flow and updates lastAnalysisRunId', async () => {

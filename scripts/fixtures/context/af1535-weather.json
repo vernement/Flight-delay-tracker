@@ -19,6 +19,16 @@
       "enrouteImpactScore": 0.09,
       "weatherAtfmCompatibilityScore": 0.24,
       "warnings": []
+    },
+    {
+      "key": "HAM",
+      "available": true,
+      "confidence": 0.56,
+      "departureImpactScore": 0.26,
+      "arrivalImpactScore": 0.22,
+      "enrouteImpactScore": 0.18,
+      "weatherAtfmCompatibilityScore": 0.41,
+      "warnings": []
     }
   ],
   "airportDelayContexts": [
@@ -34,6 +44,20 @@
       "available": true,
       "confidence": 0.38,
       "congestionScore": 0.18,
+      "warnings": []
+    },
+    {
+      "key": "BER_2026-06-18",
+      "available": true,
+      "confidence": 0.44,
+      "congestionScore": 0.22,
+      "warnings": []
+    },
+    {
+      "key": "CDG_2026-06-18",
+      "available": true,
+      "confidence": 0.49,
+      "congestionScore": 0.28,
       "warnings": []
     }
   ]
