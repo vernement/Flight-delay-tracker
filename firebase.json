@@ -1,0 +1,38 @@
+{
+  "functions": {
+    "source": ".",
+    "codebase": "default",
+    "ignore": [
+      ".git",
+      ".firebase",
+      ".firebase-config",
+      "node_modules",
+      "dist",
+      "tmp",
+      "docs",
+      "coverage",
+      "firebase-debug.log",
+      "**/.DS_Store",
+      "**/node_modules/**",
+      "**/node_modules/.cache/**"
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": "dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

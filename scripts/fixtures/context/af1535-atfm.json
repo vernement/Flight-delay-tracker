@@ -1,0 +1,42 @@
+{
+  "atfmContexts": [
+    {
+      "key": "CDG_BER_2026-06-16",
+      "available": true,
+      "confidence": 0.58,
+      "presenceScore": 0.64,
+      "causeCompatibilityScore": 0.58,
+      "timingCompatibilityScore": 0.62,
+      "comparableFlightsDelayedScore": 0.51,
+      "warnings": []
+    },
+    {
+      "key": "BER_CDG_2026-06-18",
+      "available": true,
+      "confidence": 0.39,
+      "presenceScore": 0.28,
+      "causeCompatibilityScore": 0.22,
+      "timingCompatibilityScore": 0.26,
+      "comparableFlightsDelayedScore": 0.19,
+      "warnings": []
+    }
+  ],
+  "comparableFlightsContexts": [
+    {
+      "key": "CDG_BER_AF_2026-06-16",
+      "available": true,
+      "confidence": 0.46,
+      "delayedShareScore": 0.42,
+      "airlinePatternScore": 0.18,
+      "warnings": []
+    },
+    {
+      "key": "BER_CDG_AF_2026-06-18",
+      "available": true,
+      "confidence": 0.35,
+      "delayedShareScore": 0.21,
+      "airlinePatternScore": 0.12,
+      "warnings": []
+    }
+  ]
+}

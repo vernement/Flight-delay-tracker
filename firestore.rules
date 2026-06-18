@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isTrackedFlightOwner() {
+      return isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /flightDelay/{appId} {
+      match /tracked_flights/{trackedFlightId} {
+        allow read: if isTrackedFlightOwner();
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid;
+        allow update: if isTrackedFlightOwner()
+          && request.resource.data.uid == resource.data.uid;
+        allow delete: if false;
+      }
+
+      match /users/{uid} {
+        allow read, write: if isSignedIn() && request.auth.uid == uid;
+      }
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+  }
+}
